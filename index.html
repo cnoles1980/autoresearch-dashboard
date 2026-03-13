@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Autoresearch Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: #fffdf8;
+      --ink: #1f1a14;
+      --muted: #6b6258;
+      --accent: #0f766e;
+      --accent-soft: #d7efe9;
+      --warm: #b45309;
+      --danger: #b91c1c;
+      --border: #e5d8c7;
+      --shadow: 0 16px 40px rgba(47, 37, 23, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(15,118,110,0.12), transparent 30%),
+        radial-gradient(circle at top right, rgba(180,83,9,0.10), transparent 28%),
+        var(--bg);
+    }
+
+    .shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    h1 {
+      font-size: clamp(30px, 4vw, 52px);
+      line-height: 0.96;
+      margin-bottom: 12px;
+    }
+
+    .lede {
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.5;
+      max-width: 60ch;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      background: linear-gradient(180deg, #fff 0%, #faf5ee 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .stat .label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stat .value {
+      font-size: 28px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .mini-item {
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .mini-item strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .chart-wrap {
+      height: 280px;
+      margin-top: 12px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #faf4eb;
+      color: var(--muted);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .good { color: var(--accent); }
+    .bad { color: var(--danger); }
+    .warn { color: var(--warm); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: var(--accent-soft);
+      color: #0f514b;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 12px;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 1000px) {
+      .hero, .layout {
+        grid-template-columns: 1fr;
+      }
+      .stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <div class="panel">
+        <div class="eyebrow">Autoresearch Loop</div>
+        <h1 id="title">Loading dashboard...</h1>
+        <p class="lede" id="subtitle">Reading incumbent state, loop history, and recent trials.</p>
+        <div class="pill" id="modePill">Connecting...</div>
+        <div class="stat-grid">
+          <div class="stat">
+            <div class="label">Current Proxy</div>
+            <div class="value mono" id="incProxy">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">Anchor Val</div>
+            <div class="value mono" id="incAnchor">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">Accepted</div>
+            <div class="value mono" id="acceptedCount">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">Rejected</div>
+            <div class="value mono" id="rejectedCount">-</div>
+          </div>
+          <div class="stat">
+            <div class="label">All-Time Experiments</div>
+            <div class="value mono" id="allTimeExperiments">-</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="eyebrow">Incumbent Recipe</div>
+        <div class="mini-list" id="incumbentRecipe"></div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <div class="stack">
+        <div class="panel">
+          <div class="eyebrow">Loop Trend</div>
+          <h2>Proxy Score Over Time</h2>
+          <div class="chart-wrap"><canvas id="proxyChart"></canvas></div>
+          <p class="footer-note">Lower is better. Teal shows the incumbent after each decision, amber shows every trial, and orange highlights accepted mutations.</p>
+        </div>
+        <div class="panel">
+          <div class="eyebrow">Recent Trials</div>
+          <h2>Accept / Reject Ledger</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Iter</th>
+                  <th>Decision</th>
+                  <th>Trial Proxy</th>
+                  <th>Mutation</th>
+                  <th>Run</th>
+                </tr>
+              </thead>
+              <tbody id="historyRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <div class="eyebrow">Current Activity</div>
+          <h2>Live Status</h2>
+          <div class="mini-list" id="statusFacts"></div>
+        </div>
+        <div class="panel">
+          <div class="eyebrow">Batch Runs</div>
+          <h2>Most Recent Trials</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>State</th>
+                  <th>Proxy</th>
+                  <th>Collapse</th>
+                </tr>
+              </thead>
+              <tbody id="batchRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="eyebrow">Historical Results</div>
+      <h2>Top Results Ledger</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Proxy</th>
+              <th>Status</th>
+              <th>Best Val</th>
+              <th>Memory</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody id="resultsRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let proxyChart;
+
+    function fmt(value, digits = 6) {
+      if (value === null || value === undefined || value === "") return "-";
+      const num = Number(value);
+      if (Number.isNaN(num)) return String(value);
+      return num.toFixed(digits);
+    }
+
+    function text(el, value) {
+      document.getElementById(el).textContent = value;
+    }
+
+    function factItem(label, value) {
+      return `<div class="mini-item"><strong>${label}</strong><span class="mono">${value ?? "-"}</span></div>`;
+    }
+
+    function recipeItem(label, value) {
+      return `<div class="mini-item"><strong>${label}</strong><span>${value}</span></div>`;
+    }
+
+    async function loadDashboard() {
+      const response = await fetch("/api/data", { cache: "no-store" });
+      const payload = await response.json();
+      render(payload);
+    }
+
+    function render(payload) {
+      const status = payload.status || {};
+      const incumbent = payload.incumbent || status.incumbent || {};
+      const history = payload.loop_history || [];
+      const results = payload.results || [];
+      const activeLoopName = status.batch_name || "";
+      const loopHistory = history.filter((row) => row.loop_name === activeLoopName);
+
+      text("title", status.batch_name || "Autoresearch dashboard");
+      text("subtitle", `${status.state || "unknown"} • ${status.completed_runs || 0}/${status.total_runs || 0} decisions completed`);
+      text("modePill", `${status.mode || "unknown"} mode`);
+      text("incProxy", fmt(incumbent.proxy_score));
+      text("incAnchor", fmt(incumbent.anchor_val));
+      text("acceptedCount", status.accepted_runs ?? 0);
+      text("rejectedCount", status.rejected_runs ?? 0);
+      text("allTimeExperiments", results.length);
+
+      const recipe = incumbent.candidate || {};
+      document.getElementById("incumbentRecipe").innerHTML = [
+        recipeItem("Run", incumbent.run_name || "seed"),
+        recipeItem("Dataset", recipe.primary_dataset_key || "-"),
+        recipeItem("Checkpoint", recipe.resume_checkpoint_key || "-"),
+        recipeItem("Learning rate", fmt(recipe.learning_rate)),
+        recipeItem("Weight decay", fmt(recipe.weight_decay, 4)),
+        recipeItem("Warmup", recipe.warmup_steps ?? "-"),
+        recipeItem("Dropout", fmt(recipe.dropout, 3)),
+        recipeItem("Phase steps", recipe.phase_steps ?? "-")
+      ].join("");
+
+      document.getElementById("statusFacts").innerHTML = [
+        factItem("Current run", status.current_run_name || "idle"),
+        factItem("Seed family", status.seed_family || "-"),
+        factItem("Updated", status.updated_at || "-"),
+        factItem("Failures", status.failed_runs ?? 0),
+        factItem("Active log", status.active_log_path || "none"),
+      ].join("");
+
+      document.getElementById("historyRows").innerHTML = loopHistory.slice(-20).reverse().map((row) => `
+        <tr>
+          <td class="mono">${row.iteration || "-"}</td>
+          <td class="${row.decision === "accept" ? "good" : "bad"}">${row.decision || "-"}</td>
+          <td class="mono">${fmt(row.trial_proxy)}</td>
+          <td class="mono">${row.mutation || "-"}</td>
+          <td class="mono">${row.run_name || "-"}</td>
+        </tr>
+      `).join("");
+
+      const batchRuns = status.batch_runs || [];
+      document.getElementById("batchRows").innerHTML = batchRuns.slice(-12).reverse().map((row) => `
+        <tr>
+          <td class="mono">${row.run_name || "-"}</td>
+          <td>${row.state || "-"}</td>
+          <td class="mono">${fmt(row.proxy_score)}</td>
+          <td class="mono">${fmt(row.selection_gap)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("resultsRows").innerHTML = results.slice(0, 20).map((row) => `
+        <tr>
+          <td class="mono">${fmt(row.proxy_score)}</td>
+          <td>${row.status || "-"}</td>
+          <td class="mono">${fmt(row.best_val_loss)}</td>
+          <td class="mono">${fmt(row.memory_gb, 1)}</td>
+          <td>${row.description || "-"}</td>
+        </tr>
+      `).join("");
+
+      const labels = loopHistory.map((row) => `${row.iteration}`);
+      const incumbentSeries = loopHistory.map((row) => Number(row.incumbent_proxy_after));
+      const trialSeries = loopHistory.map((row) => Number(row.trial_proxy));
+      const acceptedPoints = loopHistory.map((row) => row.decision === "accept" ? Number(row.trial_proxy) : null);
+
+      if (proxyChart) proxyChart.destroy();
+      proxyChart = new Chart(document.getElementById("proxyChart"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Incumbent proxy",
+              data: incumbentSeries,
+              borderColor: "#0f766e",
+              backgroundColor: "rgba(15,118,110,0.12)",
+              borderWidth: 3,
+              tension: 0.25,
+              pointRadius: 2
+            },
+            {
+              label: "Trial proxy",
+              data: trialSeries,
+              borderColor: "#b45309",
+              backgroundColor: "rgba(180,83,9,0.16)",
+              borderWidth: 2,
+              tension: 0.2,
+              pointRadius: 2,
+              pointHoverRadius: 4
+            },
+            {
+              label: "Accepted trials",
+              data: acceptedPoints,
+              borderColor: "#ea580c",
+              backgroundColor: "#ea580c",
+              showLine: false,
+              pointRadius: 5
+            }
+          ]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom" }
+          },
+          scales: {
+            y: {
+              ticks: { callback: (v) => Number(v).toFixed(3) }
+            }
+          }
+        }
+      });
+    }
+
+    loadDashboard();
+    setInterval(loadDashboard, 20000);
+  </script>
+</body>
+</html>
